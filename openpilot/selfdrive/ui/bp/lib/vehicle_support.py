@@ -17,9 +17,6 @@ With no car known yet, or with an empty opendbc_repo, everything counts as suppo
 
 DC_CHARGE_CARS = ("FORD_F_150_LIGHTNING_MK1",)
 TRAILER_LIGHT_CARS = ("FORD_F_150_LIGHTNING_MK1",)
-# BPTrailerLightLength: the trailer lengths offered, in tenths of a meter, and their labels
-TRAILER_LIGHT_LENGTHS = (0, 3, 6, 9)
-TRAILER_LIGHT_LENGTH_LABELS = ("0.0 m", "0.3 m", "0.6 m", "0.9 m")
 
 
 def trailer_light_supported(CP) -> bool:
@@ -27,15 +24,6 @@ def trailer_light_supported(CP) -> bool:
   if CP is None or not CP.carFingerprint:
     return True
   return str(CP.carFingerprint) in TRAILER_LIGHT_CARS
-
-
-def trailer_light_length_index(value) -> int:
-  """The offered length a stored BPTrailerLightLength shows as: its own, else the shortest at or above it."""
-  try:
-    value = int(value or 0)
-  except (TypeError, ValueError):
-    return 0
-  return next((i for i, length in enumerate(TRAILER_LIGHT_LENGTHS) if length >= value), len(TRAILER_LIGHT_LENGTHS) - 1)
 
 
 def _hybrid_flags() -> tuple[int, int] | None:

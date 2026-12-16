@@ -36,10 +36,8 @@ from openpilot.bluepilot.selfdrive.car.ford_lateral_support import OFFROAD_ONLY_
 from openpilot.selfdrive.ui.bp.lib.model_path_color_bp import PARAM_KEY as MODEL_PATH_COLOR_PARAM, model_path_color_label
 from openpilot.selfdrive.ui.bp.widgets.model_path_color_dialog_bp import ModelPathColorDialogBP
 from openpilot.selfdrive.ui.bp.lib.blendful import blendful_running
-from openpilot.selfdrive.ui.bp.lib.vehicle_support import (TRAILER_LIGHT_LENGTH_LABELS, TRAILER_LIGHT_LENGTHS, battery_supported,
-                                                          blinker_hold_supported, cluster_display_supported, dc_charge_supported,
-                                                          power_flow_supported, trailer_light_length_index,
-                                                          trailer_light_supported)
+from openpilot.selfdrive.ui.bp.lib.vehicle_support import (battery_supported, blinker_hold_supported, cluster_display_supported,
+                                                          dc_charge_supported, power_flow_supported, trailer_light_supported)
 from openpilot.selfdrive.ui.bp.onroad.augmented_road_view_bp import GaugeStyle
 from openpilot.selfdrive.ui.bp.onroad.rendered_world import DRIVING_SCENE_RENDERED, DRIVING_SCENES_DRAWN, migrate_scenic_scene
 from openpilot.bluepilot.system.car_gps_bp import car_gps_supported
@@ -250,12 +248,13 @@ class BluePilotLayout(Widget):
     self._dc_charge_screen.action_item.set_enabled(lambda: "dc_charge" not in self._unsupported)
 
     # F-150 Lightning: the truck's trailer side view while the turn signal is held (opendbc trailer_light.py). Read at car
-    # start for the panda's bit; the length is read every frame
+    # start for the panda's bit
     self._trailer_side_view = toggle_item(
       lambda: tr("Trailer Side View on Turn Signal"),
       self._vehicle_note("trailer_light", lambda: tr("While you hold the turn signal in a forward gear, the truck shows its own " +
                                                      "Trailer Side View camera for that side, as it does with a trailer light " +
-                                                     "plugged in. It goes away when the signal stops. While it shows, the rear " +
+                                                     "plugged in. From the first signal until you stop, the truck acts as if a " +
+                                                     "light is plugged in, so blind-spot monitoring stays on and the rear " +
                                                      "parking sensors pause. Applies the next time the truck starts. F-150 " +
                                                      "Lightning only.")),
       initial_state=self._safe_get_bool(self._params, "BPTrailerLightSideView"),
@@ -263,18 +262,6 @@ class BluePilotLayout(Widget):
       icon=bp_list_icon("turn"),
       enabled=lambda: "trailer_light" not in self._unsupported,
     )
-    self._trailer_side_view_length = multiple_button_item(
-      lambda: tr("Trailer Side View Length"),
-      lambda: tr("The trailer length the truck is told while the side view shows. Use the shortest one that brings up the " +
-                 "view. 0.9 m is what the truck itself reports with a light plugged in."),
-      buttons=list(TRAILER_LIGHT_LENGTH_LABELS),
-      button_width=200,
-      callback=self._set_trailer_light_length,
-      selected_index=trailer_light_length_index(self._safe_get(self._params, "BPTrailerLightLength", 0)),
-      icon=bp_list_icon("resize"),
-    )
-    self._trailer_side_view_length.action_item.set_enabled(
-      lambda: "trailer_light" not in self._unsupported and self._safe_get_bool(self._params, "BPTrailerLightSideView"))
 
     # Lane line status color toggle (issue #109: option to keep lane lines grey instead of green when engaged)
     self._disable_lane_line_status_color = toggle_item(
@@ -1044,7 +1031,6 @@ class BluePilotLayout(Widget):
       self._car_gps,
       self._dc_charge_screen,
       self._trailer_side_view,
-      self._trailer_side_view_length,
       self._vbatt_pause_charging,
       self._fw_report_btn,
     ])
@@ -1559,12 +1545,6 @@ class BluePilotLayout(Widget):
     try:
       self._params.put("BPDcChargeMode", int(button_index))
     except UnknownKeyName:
-      pass
-
-  def _set_trailer_light_length(self, button_index: int):
-    try:
-      self._params.put("BPTrailerLightLength", TRAILER_LIGHT_LENGTHS[int(button_index)])
-    except (UnknownKeyName, IndexError, ValueError):
       pass
 
   def _dc_charge_mode_index(self, params) -> int:
