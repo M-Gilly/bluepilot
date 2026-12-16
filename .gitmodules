@@ -23,3 +23,5 @@
 [submodule "jetlink_repo"]
 	path = jetlink_repo
 	url = https://github.com/zoompilot/jetlink.git
+[submodule "opendbc_repo"]
+	url = https://github.com/M-Gilly/opendbc.git
