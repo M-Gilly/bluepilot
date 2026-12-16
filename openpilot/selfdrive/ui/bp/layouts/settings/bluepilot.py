@@ -36,8 +36,10 @@ from openpilot.bluepilot.selfdrive.car.ford_lateral_support import OFFROAD_ONLY_
 from openpilot.selfdrive.ui.bp.lib.model_path_color_bp import PARAM_KEY as MODEL_PATH_COLOR_PARAM, model_path_color_label
 from openpilot.selfdrive.ui.bp.widgets.model_path_color_dialog_bp import ModelPathColorDialogBP
 from openpilot.selfdrive.ui.bp.lib.blendful import blendful_running
-from openpilot.selfdrive.ui.bp.lib.vehicle_support import (battery_supported, blinker_hold_supported, cluster_display_supported,
-                                                          dc_charge_supported, power_flow_supported)
+from openpilot.selfdrive.ui.bp.lib.vehicle_support import (TRAILER_LIGHT_LENGTH_LABELS, TRAILER_LIGHT_LENGTHS, battery_supported,
+                                                          blinker_hold_supported, cluster_display_supported, dc_charge_supported,
+                                                          power_flow_supported, trailer_light_length_index,
+                                                          trailer_light_supported)
 from openpilot.selfdrive.ui.bp.onroad.augmented_road_view_bp import GaugeStyle
 from openpilot.selfdrive.ui.bp.onroad.rendered_world import DRIVING_SCENE_RENDERED, DRIVING_SCENES_DRAWN, migrate_scenic_scene
 from openpilot.bluepilot.system.car_gps_bp import car_gps_supported
@@ -118,6 +120,7 @@ class BluePilotLayout(Widget):
       ("BPLaneChangeOnTap", self._lane_change_on_tap),
       ("FordPrefSteerAngleCurvature", self._steer_angle_curvature),
       ("BPCarGps", self._car_gps),
+      ("BPTrailerLightSideView", self._trailer_side_view),
       ("BPDisableLaneLineStatusColor", self._disable_lane_line_status_color),
       ("BPHideCameraView", self._hide_camera_view),
       ("BPParkSensors", self._park_sensors),
@@ -245,6 +248,33 @@ class BluePilotLayout(Widget):
       icon=bp_list_icon("ev_battery"),
     )
     self._dc_charge_screen.action_item.set_enabled(lambda: "dc_charge" not in self._unsupported)
+
+    # F-150 Lightning: the truck's trailer side view while the turn signal is held (opendbc trailer_light.py). Read at car
+    # start for the panda's bit; the length is read every frame
+    self._trailer_side_view = toggle_item(
+      lambda: tr("Trailer Side View on Turn Signal"),
+      self._vehicle_note("trailer_light", lambda: tr("While you hold the turn signal in a forward gear, the truck shows its own " +
+                                                     "Trailer Side View camera for that side, as it does with a trailer light " +
+                                                     "plugged in. It goes away when the signal stops. While it shows, the rear " +
+                                                     "parking sensors pause. Applies the next time the truck starts. F-150 " +
+                                                     "Lightning only.")),
+      initial_state=self._safe_get_bool(self._params, "BPTrailerLightSideView"),
+      callback=lambda state: self._toggle_callback(state, "BPTrailerLightSideView"),
+      icon=bp_list_icon("turn"),
+      enabled=lambda: "trailer_light" not in self._unsupported,
+    )
+    self._trailer_side_view_length = multiple_button_item(
+      lambda: tr("Trailer Side View Length"),
+      lambda: tr("The trailer length the truck is told while the side view shows. Use the shortest one that brings up the " +
+                 "view. 0.9 m is what the truck itself reports with a light plugged in."),
+      buttons=list(TRAILER_LIGHT_LENGTH_LABELS),
+      button_width=200,
+      callback=self._set_trailer_light_length,
+      selected_index=trailer_light_length_index(self._safe_get(self._params, "BPTrailerLightLength", 0)),
+      icon=bp_list_icon("resize"),
+    )
+    self._trailer_side_view_length.action_item.set_enabled(
+      lambda: "trailer_light" not in self._unsupported and self._safe_get_bool(self._params, "BPTrailerLightSideView"))
 
     # Lane line status color toggle (issue #109: option to keep lane lines grey instead of green when engaged)
     self._disable_lane_line_status_color = toggle_item(
@@ -1008,10 +1038,13 @@ class BluePilotLayout(Widget):
 
     lateral_section = [lateral_header] + lateral_items + [angle_header] + angle_items + [curv_header] + curv_items
 
-    vehicle_section = _section(tr("Vehicle"), tr("Pinion yaw sensor, car GPS, DC charge screen, 12V battery"), sp_icons + "icon_vehicle.png", [
+    vehicle_section = _section(tr("Vehicle"), tr("Pinion yaw sensor, car GPS, DC charge screen, trailer side view, 12V battery"),
+                               sp_icons + "icon_vehicle.png", [
       self._steer_angle_curvature,
       self._car_gps,
       self._dc_charge_screen,
+      self._trailer_side_view,
+      self._trailer_side_view_length,
       self._vbatt_pause_charging,
       self._fw_report_btn,
     ])
@@ -1220,7 +1253,8 @@ class BluePilotLayout(Widget):
                                                       ("power_flow", power_flow_supported(ui_state.CP)),
                                                       ("cluster", cluster_display_supported(ui_state.CP)),
                                                       ("blinker_hold", blinker_hold_supported(ui_state.CP)),
-                                                      ("dc_charge", dc_charge_supported(ui_state.CP))) if not supported}
+                                                      ("dc_charge", dc_charge_supported(ui_state.CP)),
+                                                      ("trailer_light", trailer_light_supported(ui_state.CP))) if not supported}
 
     # Refresh toggles from params to mirror external changes (use fresh for params we just wrote)
     for key, item in self._refresh_toggles:
@@ -1525,6 +1559,12 @@ class BluePilotLayout(Widget):
     try:
       self._params.put("BPDcChargeMode", int(button_index))
     except UnknownKeyName:
+      pass
+
+  def _set_trailer_light_length(self, button_index: int):
+    try:
+      self._params.put("BPTrailerLightLength", TRAILER_LIGHT_LENGTHS[int(button_index)])
+    except (UnknownKeyName, IndexError, ValueError):
       pass
 
   def _dc_charge_mode_index(self, params) -> int:

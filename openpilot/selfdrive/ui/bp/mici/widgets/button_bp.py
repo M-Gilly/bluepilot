@@ -196,6 +196,30 @@ class BigMultiParamToggleStrBP(BigMultiParamToggleBP):
 
 
 
+class BigMultiParamToggleIntBP(BigMultiParamToggleBP):
+  """Like BigMultiParamToggleBP but for an INT param whose stored values are not the option indices: `values` is parallel
+  to `options`, and a stored value not among them shows as the first option at or above it."""
+
+  def __init__(self, text: str, param: str, options: list[str], values: list[int], **kwargs):
+    # _values must exist before super().__init__ — parent construction calls _load_value()
+    assert len(values) == len(options)
+    self._values = values
+    super().__init__(text, param, options, **kwargs)
+
+  def _load_value(self):
+    try:
+      stored = int(self._params.get(self._param) or 0)
+    except (TypeError, ValueError):
+      stored = 0
+    idx = next((i for i, v in enumerate(self._values) if v >= stored), len(self._values) - 1)
+    self.set_value(self._options[idx])
+
+  def _handle_mouse_release(self, mouse_pos):
+    # Advance option and update display (BigMultiToggle), but store the option's value, not its index.
+    BigMultiToggle._handle_mouse_release(self, mouse_pos)
+    self._params.put(self._param, self._values[self._options.index(self.value)], block=False)
+
+
 class BigParamControlBP(BigToggleBP, BigParamControl):
   def __init__(self, text: str, param: str, is_active_param: str | None = None, toggle_callback: Callable | None = None,
                tint: rl.Color = rl.WHITE):

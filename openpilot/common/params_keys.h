@@ -347,6 +347,11 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     // BluePilot: the F-150 Lightning DC charge screen (bluepilot/selfdrive/dc_charge): 0 off (default), 1 bus 0 only,
     // 2 bus 0 and the OBD-II port (optional comma power)
     {"BPDcChargeMode", {PERSISTENT | BACKUP, INT, "0"}},
+    // BluePilot: the F-150 Lightning's trailer side view on the turn signal (opendbc sunnypilot/car/ford/bluepilot/
+    // trailer_light.py): on/off, read at car start for the panda's bit; the trailer length the relay sends, in tenths of a
+    // meter (0-9, the panda refuses more)
+    {"BPTrailerLightSideView", {PERSISTENT | BACKUP, BOOL, "0"}},
+    {"BPTrailerLightLength", {PERSISTENT | BACKUP, INT, "0"}},
 
     // BluePilot (BPx): BluePilot's own settings
     {"ShowBlindspotOverlay", {PERSISTENT | BACKUP, BOOL, "1"}},
