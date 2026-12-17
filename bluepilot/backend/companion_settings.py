@@ -110,6 +110,7 @@ LOCAL_CAPABILITY_LABELS = {
   "bp_power_flow": "power flow data from this vehicle",
   "bp_cluster": "the BlueCruise cluster display on this vehicle",
   "bp_blinker_hold": "a blinker hold on this vehicle",
+  "bp_trailer_light": "Turn Signal Views on this vehicle",
 }
 
 # What stops a setting from changing now, as Companion groups it: "parked" (park the comma first), "support" (this car,
@@ -143,6 +144,7 @@ EXTRA_RULES: dict[str, list[dict]] = {
   "BPLaneChangeCluster": [_capability("bp_cluster")],
   "BPLaneChangeBlinkerHold": [_capability("bp_blinker_hold")],
   "BPLaneChangeOnTap": [_capability("bp_blinker_hold")],
+  "BPTrailerLightSideView": [_capability("bp_trailer_light")],
   "FordPrefHybridDriveGaugeSize": POWER_FLOW,
   "FordPrefGaugeStyle": POWER_FLOW,
   "FordPrefHybridPowerFlowAlternate": POWER_FLOW,
@@ -198,6 +200,8 @@ BP_ITEMS: tuple[tuple[str, str, str, tuple[dict, ...]], ...] = (
         options=((0, "Off"), (1, "Lead car speed"), (2, "Speed"), (3, "Lead car distance"), (4, "Time to lead car")),
         visibility=[C4_ONLY]),
     _bp("BpShowLateralControl", "toggle", "Steering mode readout", "Show which lateral control mode is in use."),
+    _bp("BPShowSteerAtLimit", "toggle", "Steering at limit note",
+        "Show a silent note when the steering module is at its limit in a curve the car still makes."),
   )),
   ("visuals", "bp_theme", "Theme", (
     _bp("BPThemeAutoSeasonal", "toggle", "Automatic seasonal theme", "Apply seasonal colors during supported holiday weeks."),
@@ -251,8 +255,11 @@ BP_ITEMS: tuple[tuple[str, str, str, tuple[dict, ...]], ...] = (
   ("visuals", "bp_accelerator", "Accelerator", (
     _bp("BPEgpuBadge", "multiple_button", "External GPU badge", "Choose when the accelerator badge appears.",
         options=((0, "Off"), (1, "Always"), (2, "Warnings"))),
+    _bp("BPEgpuBadgeStyle", "multiple_button", "External GPU badge style",
+        "The colored badge, or the eGPU icon with the GPU's power draw, load and temperature.",
+        options=((0, "Badge"), (1, "Icon")), enablement=[{"type": "not", "condition": _param("BPEgpuBadge", 0)}]),
     _bp("BPEgpuBadgeBar", "toggle", "GPU heat bar", "Show thermal headroom on the external GPU badge.",
-        enablement=[{"type": "not", "condition": _param("BPEgpuBadge", 0)}]),
+        enablement=[{"type": "not", "condition": _param("BPEgpuBadge", 0)}, _param("BPEgpuBadgeStyle", 0)]),
   )),
   ("device", "bp_audio", "Audio", (
     _bp("BPUseCustomSounds", "toggle", "Custom engage and disengage sounds",
@@ -904,10 +911,11 @@ def _vehicle_features(params):
       with car.CarParams.from_bytes(value) as cp:
         return {"bp_battery": vehicle_support.battery_supported(cp), "bp_power_flow": vehicle_support.power_flow_supported(cp),
                 "bp_cluster": vehicle_support.cluster_display_supported(cp),
-                "bp_blinker_hold": vehicle_support.blinker_hold_supported(cp)}
+                "bp_blinker_hold": vehicle_support.blinker_hold_supported(cp),
+                "bp_trailer_light": vehicle_support.trailer_light_supported(cp)}
     except (KjException, ValueError):
       pass
-  return {"bp_battery": True, "bp_power_flow": True, "bp_cluster": True, "bp_blinker_hold": True}
+  return {"bp_battery": True, "bp_power_flow": True, "bp_cluster": True, "bp_blinker_hold": True, "bp_trailer_light": True}
 
 
 def capabilities(params, model):
