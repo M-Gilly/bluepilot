@@ -565,6 +565,11 @@ def main(demo=False):
       lane_change_prob = l_lane_change_prob + r_lane_change_prob
       left_edge, right_edge = RELC.update_and_fill(modelv2_send.modelV2, mdv2sp_send.modelDataV2SP, v_ego)
       turn_active = DH.turn_frames > 0
+      # BluePilot: the radar's vehicles ahead in the next lanes, for the lane change gap check (valid and fresh only)
+      if hasattr(DH, '_bp_gap'):
+        DH._bp_gap.set_lane_nudge(ln if (sm.valid['laneNudgeBP'] and sm.seen['laneNudgeBP'] and
+                                         time.monotonic() - sm.recv_time['laneNudgeBP'] < 0.3) else None)
+      # End BluePilot
       DH.update(sm['carState'], sm['carControl'].latActive, lane_change_prob, left_edge, right_edge)
       # a re-pulse sent late in a turn outlives it and reads as another turn coming: drop it once the model has finished the turn
       turn_clear_pending = (turn_clear_pending or turn_active) and DH.turn_frames == 0
