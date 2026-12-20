@@ -116,6 +116,7 @@ def initialize_params(params) -> list[dict[str, Any]]:
     "send_hands_free_cluster_msg",  # BluePilot: with BPLaneChangeCluster, apply_lane_change_safety_param sets the lane-change display bit
     "BPLaneChangeCluster",
     "BPTrailerLightSideView",  # BluePilot: apply_trailer_light_safety_param sets the trailer-light relay's panda bit
+    "FordPrefCanFdRadarLeads",  # BluePilot: init_canfd_radar reads the CAN FD front radar in place of 0x3D7
   ])
 
   # hyundai
