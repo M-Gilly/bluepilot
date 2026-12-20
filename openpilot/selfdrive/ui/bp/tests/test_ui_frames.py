@@ -153,9 +153,10 @@ class TestUiFrames(unittest.TestCase):
     # Drive place names adds its switch, the disclosure page and presses on the title, text and Allow lookups.
     # Turn Signal Views on the Vehicle page adds its press: 1; Ford Radar Leads on the Vehicle page its press: 1; Move
     # Over for Trucks' Show Lane Shift its press: 1
+    # Wait for Room Ahead and Ease Off to Make Room on the BlueCruise Emulation page: their presses, 2
     self._check("mici", "settings/", 102 + 1 + 1 + 3 + 4 + JETSON_STATS_STATES + 1 + 7 + 2 + 5 + 4 + UPDATER_STATES +
                 COMMA_UTILITY_STATES + UTILITIES_KEY_STATES + 1 + MICI_REPAIR_STATES + MICI_RESET_PHASES +
-                MICI_SUBMODULE_STATES + 7 + MICI_REMOTE_SUPPORT_STATES + 2 + 5 + 1 + 4 + 5 + 1 + 1)
+                MICI_SUBMODULE_STATES + 7 + MICI_REMOTE_SUPPORT_STATES + 2 + 5 + 1 + 4 + 5 + 1 + 1 + 2)
 
   def test_dc_charge_screen_drawn_in_each_state(self):
     for family in ("tici", "mici"):

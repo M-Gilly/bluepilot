@@ -17,6 +17,12 @@ from openpilot.sunnypilot.selfdrive.controls.lib.speed_limit.speed_limit_resolve
 from openpilot.sunnypilot.selfdrive.controls.lib.stop_hold import StopHold
 from openpilot.sunnypilot.selfdrive.selfdrived.events import EventsSP
 from openpilot.sunnypilot.models.helpers import get_active_bundle
+# BluePilot: ease off to open a gap behind a car in the target lane
+from openpilot.bluepilot.selfdrive.controls.bp_desire_helper import BPGapSlowdown
+from openpilot.common.realtime import DT_MDL
+_BUTTON = structs.CarState.ButtonEvent.Type
+CRUISE_BUTTONS = (_BUTTON.accelCruise, _BUTTON.decelCruise, _BUTTON.setCruise, _BUTTON.resumeCruise, _BUTTON.cancel)
+# End BluePilot
 
 LongitudinalPlanSource = custom.LongitudinalPlanSP.LongitudinalPlanSource
 
@@ -46,6 +52,7 @@ class LongitudinalPlannerSP:
     self.output_v_target = 0.
     self.output_a_target = 0.
     self.stop_hold = StopHold()
+    self.bp_gap_slowdown = BPGapSlowdown()  # BluePilot
 
   # LongitudinalPlanner assigns this every frame: a release shorter than the debounce keeps the stop
   @property
@@ -63,6 +70,17 @@ class LongitudinalPlannerSP:
 
     long_enabled = sm['carControl'].enabled
     long_override = sm['carControl'].cruiseControl.override
+
+    # BluePilot: while a lane change waits for room ahead in the target lane, ease off to open it. The truck's own
+    # speed (CS.vEgo), not v_ego: with the car's own cruise, the planner's speed filter doesn't follow the truck
+    if 'laneNudgeBP' in sm.data:
+      meta = sm['modelV2'].meta
+      fresh = sm.valid['laneNudgeBP'] and sm.seen['laneNudgeBP'] and sm.recv_frame['laneNudgeBP'] >= sm.frame - 6
+      cruise_button = any(be.type in CRUISE_BUTTONS for be in CS.buttonEvents)
+      v_cruise = self.bp_gap_slowdown.update(meta.laneChangeState, meta.laneChangeDirection,
+                                             sm['laneNudgeBP'] if fresh else None, CS.vEgo, CS.gasPressed, v_cruise, DT_MDL,
+                                             cruise_button)
+    # End BluePilot
 
     # Smart Cruise Control
     self.scc.update(sm, long_enabled, long_override, v_ego, a_ego, v_cruise)

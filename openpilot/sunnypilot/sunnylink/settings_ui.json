@@ -2993,18 +2993,37 @@
           ]
         },
         {
+          "key": "BPLaneChangeGapCheck",
+          "widget": "toggle",
+          "title": "[BlueCruise Emulation] Wait for Room Ahead in the Next Lane",
+          "description": "Before a lane change, wait while the front radar sees a vehicle in the next lane closer than 10 m (33 ft) ahead, or closer than 20 m (66 ft) while you're gaining on it, the way BlueCruise does. It only delays a lane change, and a nudge on the wheel overrides it; the blind spot monitor still checks beside and behind. Needs Move Over for Trucks, whose radar tracker it reads. CAN FD Fords. Off by default and still being road-tested.",
+          "enablement": [
+            {
+              "type": "param",
+              "key": "BPLaneNudge",
+              "equals": true
+            }
+          ]
+        },
+        {
+          "key": "BPLaneChangeGapSlowdown",
+          "widget": "toggle",
+          "title": "[BlueCruise Emulation] Ease Off to Make Room",
+          "description": "While a lane change waits for room ahead in the next lane and the car there keeps pace, ease off to open a gap behind it, the way BlueCruise does. Slows to 3 mph below that car, at most 5 mph below your set speed, no harder than lifting off the pedal. Ends when the lane change starts, when you press the gas, or after 15 seconds, and your set speed comes back after. Needs Wait for Room Ahead in the Next Lane. With Ford's own adaptive cruise it also needs Intelligent Cruise Button Management, which presses the set-speed buttons for it. Off by default and still being road-tested.",
+          "enablement": [
+            {
+              "type": "param",
+              "key": "BPLaneChangeGapCheck",
+              "equals": true
+            }
+          ]
+        },
+        {
           "key": "BPLaneNudge",
           "widget": "toggle",
           "needs_onroad_cycle": true,
           "title": "[BlueCruise Emulation] Move Over for Trucks",
-          "description": "Above 45 mph, shift up to 40 cm toward the clear side of the lane while passing a truck or other long vehicle in the next lane, the way BlueCruise does; a car close to the line gets up to 20 cm. Needs Blendful. CAN FD Fords. Applies the next time the car starts.",
-          "enablement": [
-            {
-              "type": "param",
-              "key": "Blendful",
-              "equals": true
-            }
-          ]
+          "description": "Above 45 mph, shift up to 40 cm toward the clear side of the lane while passing a truck or other long vehicle in the next lane, the way BlueCruise does; a car close to the line gets up to 20 cm. The shift needs Blendful; without it, this only watches the next lanes with the front radar, for Wait for Room Ahead in the Next Lane. CAN FD Fords. Applies the next time the car starts."
         },
         {
           "key": "BPShowLaneShift",
