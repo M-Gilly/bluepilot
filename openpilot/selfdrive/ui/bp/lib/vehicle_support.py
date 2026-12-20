@@ -7,6 +7,8 @@ With no car known yet, or with an empty opendbc_repo, everything counts as suppo
   with that flag.
 - The BlueCruise display on the cluster, and lane changes on it: CAN FD Fords, and not the 16-byte ones
   (FordFlags.TRON), where the car controller leaves the camera's cluster messages alone (car/ford/carcontroller.py).
+- Ford Radar Leads: CAN FD Fords, 16-byte ones included; the car code also checks for the radar on bus 1 at car start
+  (opendbc sunnypilot/car/ford/bluepilot/radar_canfd.py).
 - Matching the screen to the dash brightness: every Ford (BodyInfo_3_FD1, which Ford's CarState already reads).
 - Holding the blinker through a lane change, and one-tap lane changes with it: the car code's rule (opendbc
   sunnypilot/car/ford/bluepilot/turn_request.py turn_request_supported): the 16-byte Fords (FordFlags.TRON) and the
@@ -16,6 +18,7 @@ With no car known yet, or with an empty opendbc_repo, everything counts as suppo
 - Turn Signal Views (the trailer side view on the turn signal): the car code's rule (opendbc sunnypilot/car/ford/bluepilot/
   trailer_light.py apply_trailer_light_safety_param): a CAN FD Ford that isn't a 16-byte one, among the ones whose logs show
   the frames the panda then checks (TRAILER_LIGHT_CARS), with an automatic.
+- Move Over for Trucks: CAN FD Fords, as Ford Radar Leads; it reads the same radar.
 """
 
 DC_CHARGE_CARS = ("FORD_F_150_LIGHTNING_MK1",)
@@ -90,6 +93,17 @@ def blinker_hold_supported(CP) -> bool:
       return True
     return bool(CP.flags & getattr(FordFlags, "TRON", 0))
   return turn_request_supported(CP)
+
+
+def canfd_radar_supported(CP) -> bool:
+  """Ford Radar Leads and Move Over for Trucks can read the front radar: a CAN FD Ford."""
+  if CP is None:
+    return True
+  try:
+    from opendbc.car.ford.values import FordFlags
+  except ImportError:
+    return True
+  return str(CP.brand) == "ford" and bool(CP.flags & FordFlags.CANFD)
 
 
 def cabin_brightness_supported(CP) -> bool:
